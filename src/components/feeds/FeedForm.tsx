@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { fetchFeed } from "../../features/feeds/feedApi";
 import { useReaderStore } from "../../store/useReaderStore";
+import { DEFAULT_CATEGORY } from "../../types/feed";
 
 function FeedForm() {
   const [url, setUrl] = useState("");
@@ -21,7 +22,7 @@ function FeedForm() {
 
     try {
       const result = await fetchFeed(url.trim());
-      addFeed(result.feed);
+      addFeed({ ...result.feed, category: DEFAULT_CATEGORY });
       setUrl("");
     } catch (requestError) {
       setError(
