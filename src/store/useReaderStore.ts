@@ -1,18 +1,23 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Feed } from "../types/feed";
+import { sampleFeeds } from "../data/sampleFeeds";
+import { DEFAULT_CATEGORY, type Feed } from "../types/feed";
 
 type ArticleFilter = "all" | "unread" | "saved";
 
 type ReaderState = {
   feeds: Feed[];
   selectedFeedUrl: string | null;
+  selectedCategory: string | null;
   savedArticleLinks: string[];
   readArticleLinks: string[];
   activeFilter: ArticleFilter;
   addFeed: (feed: Feed) => void;
   removeFeed: (url: string) => void;
   selectFeed: (url: string) => void;
+  selectCategory: (category: string) => void;
+  selectAll: () => void;
+  loadSampleFeeds: () => void;
   toggleSavedArticle: (link: string) => void;
   toggleReadArticle: (link: string) => void;
   setActiveFilter: (filter: ArticleFilter) => void;
@@ -21,8 +26,9 @@ type ReaderState = {
 export const useReaderStore = create<ReaderState>()(
   persist(
     (set) => ({
-      feeds: [],
+      feeds: sampleFeeds,
       selectedFeedUrl: null,
+      selectedCategory: null,
       savedArticleLinks: [],
       readArticleLinks: [],
       activeFilter: "all",
@@ -34,12 +40,13 @@ export const useReaderStore = create<ReaderState>()(
           );
 
           if (alreadyExists) {
-            return state;
+            return { selectedFeedUrl: feed.url, selectedCategory: null };
           }
 
           return {
             feeds: [...state.feeds, feed],
-            selectedFeedUrl: state.selectedFeedUrl ?? feed.url,
+            selectedFeedUrl: feed.url,
+            selectedCategory: null,
           };
         }),
 
@@ -49,16 +56,42 @@ export const useReaderStore = create<ReaderState>()(
             (feed) => feed.url !== url,
           );
 
+          const categoryStillExists = remainingFeeds.some(
+            (feed) =>
+              (feed.category ?? DEFAULT_CATEGORY) === state.selectedCategory,
+          );
+
           return {
             feeds: remainingFeeds,
             selectedFeedUrl:
-              state.selectedFeedUrl === url
-                ? (remainingFeeds[0]?.url ?? null)
-                : state.selectedFeedUrl,
+              state.selectedFeedUrl === url ? null : state.selectedFeedUrl,
+            selectedCategory: categoryStillExists
+              ? state.selectedCategory
+              : null,
           };
         }),
 
-      selectFeed: (url) => set({ selectedFeedUrl: url }),
+      selectFeed: (url) =>
+        set({ selectedFeedUrl: url, selectedCategory: null }),
+
+      selectCategory: (category) =>
+        set({ selectedCategory: category, selectedFeedUrl: null }),
+
+      selectAll: () => set({ selectedFeedUrl: null, selectedCategory: null }),
+
+      loadSampleFeeds: () =>
+        set((state) => {
+          const existingUrls = new Set(state.feeds.map((feed) => feed.url));
+          const missingFeeds = sampleFeeds.filter(
+            (feed) => !existingUrls.has(feed.url),
+          );
+
+          return {
+            feeds: [...state.feeds, ...missingFeeds],
+            selectedFeedUrl: null,
+            selectedCategory: null,
+          };
+        }),
 
       toggleSavedArticle: (link) =>
         set((state) => ({
@@ -81,7 +114,7 @@ export const useReaderStore = create<ReaderState>()(
       setActiveFilter: (filter) => set({ activeFilter: filter }),
     }),
     {
-      name: "rss-reader-store",
+      name: "rss-reader-store-v2",
     },
   ),
 );
