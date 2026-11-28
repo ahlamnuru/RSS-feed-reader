@@ -46,7 +46,7 @@ function ArticleCard({ article }: ArticleCardProps) {
 
   const isSaved = savedArticleLinks.includes(article.link);
   const isRead = readArticleLinks.includes(article.link);
-  const sourceName = getSourceName(article.feedUrl);
+  const sourceName = article.feedTitle || getSourceName(article.feedUrl);
 
   return (
     <article className="relative border-b border-border-subtle bg-page px-4 py-5 transition-colors hover:bg-panel/70 sm:px-6">
@@ -67,6 +67,11 @@ function ArticleCard({ article }: ArticleCardProps) {
             </time>
             {isRead && <span className="sr-only">Read</span>}
             {!isRead && <span className="font-medium text-accent">Unread</span>}
+            {article.category && (
+              <span className="rounded bg-panel px-1.5 py-0.5 text-muted">
+                {article.category}
+              </span>
+            )}
           </div>
 
           <h3 className="text-base font-semibold leading-snug text-ink">
